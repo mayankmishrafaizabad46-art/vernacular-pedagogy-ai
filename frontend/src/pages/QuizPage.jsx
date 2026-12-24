@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { Sparkles, Volume2, Trophy, RotateCcw, CheckCircle2, XCircle, Play } from 'lucide-react'
 import { api } from '../services/api'
-import { speakText } from '../services/audio'
+import { playChime, speakText } from '../services/audio'
 
 export default function QuizPage({
   languages,
@@ -11,6 +11,7 @@ export default function QuizPage({
   gradeLevel,
   initialTopic,
   onQuizSaved,
+  soundEnabled = true,
 }) {
   const [topic, setTopic] = useState(
     initialTopic || 'Water Cycle & Rain: sun warms water to form clouds and rain'
@@ -21,6 +22,7 @@ export default function QuizPage({
   const [currentIdx, setCurrentIdx] = useState(0)
   const [selected, setSelected] = useState(null)
   const [answers, setAnswers] = useState([])
+  const [streak, setStreak] = useState(0)
   const [finished, setFinished] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -53,6 +55,7 @@ export default function QuizPage({
     setCurrentIdx(0)
     setSelected(null)
     setAnswers([])
+    setStreak(0)
     try {
       const data = await api.generateQuiz({
         topic: q,
@@ -74,7 +77,12 @@ export default function QuizPage({
     const isCorrect = optIndex === q.correct_index
     setSelected(optIndex)
     if (isCorrect) {
+      setStreak((s) => s + 1)
+      playChime('success', soundEnabled)
       fireCelebration(false)
+    } else {
+      setStreak(0)
+      playChime('wrong', soundEnabled)
     }
     setAnswers((prev) => [
       ...prev,
@@ -105,6 +113,7 @@ export default function QuizPage({
           answers,
         })
         setFinished(saved)
+        playChime('celebrate', soundEnabled)
         fireCelebration(true)
         if (onQuizSaved) onQuizSaved()
       } catch (err) {
@@ -261,8 +270,13 @@ export default function QuizPage({
                 }}
               />
             </div>
-            <span className="text-sm font-extrabold text-amber-600 flex items-center gap-1">
-              ⭐ {correctSoFar} Correct
+            <span className="text-sm font-extrabold text-amber-600 flex items-center gap-2">
+              {streak >= 2 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-600 text-xs font-extrabold animate-bounce">
+                  🔥 {streak} Streak!
+                </span>
+              )}
+              <span>⭐ {correctSoFar} Correct</span>
             </span>
           </div>
 
@@ -314,7 +328,7 @@ export default function QuizPage({
                   type="button"
                   onClick={() => handleChoose(idx)}
                   disabled={selected !== null}
-                  className={`btn-bouncy rounded-3xl border-[3px] p-5 text-left flex items-center justify-between gap-3 cursor-pointer transition ${styleClass}`}
+                  className={`btn-bouncy btn-3d rounded-3xl border-[3px] p-5 text-left flex items-center justify-between gap-3 cursor-pointer transition ${styleClass}`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="w-9 h-9 shrink-0 rounded-2xl bg-white border border-slate-200 flex items-center justify-center font-display font-bold text-slate-600">

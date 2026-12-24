@@ -3,16 +3,17 @@ import {
   Languages,
   Mic,
   MicOff,
-  Volume2,
-  Square,
   Sparkles,
   BookOpenCheck,
   ArrowRight,
   CheckCircle2,
   Lightbulb,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { api } from '../services/api'
-import { speakText, stopSpeaking } from '../services/audio'
+import { playChime, speakText, stopSpeaking } from '../services/audio'
+import AudioWaveButton from '../components/AudioWaveButton'
 
 export default function TranslatePage({
   languages,
@@ -35,6 +36,8 @@ export default function TranslatePage({
   const [listening, setListening] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [audioNote, setAudioNote] = useState('')
+  const [speechRate, setSpeechRate] = useState(0.85)
+  const [copied, setCopied] = useState(false)
   const recognitionRef = useRef(null)
 
   const currentLang = languages.find((l) => l.code === targetLang) || {
@@ -106,10 +109,23 @@ export default function TranslatePage({
     const info = await speakText(
       result.translated_text,
       targetLang,
-      result.transliteration || result.source_text
+      result.transliteration || result.source_text,
+      speechRate
     )
     setAudioNote(info.note || '')
-    setTimeout(() => setPlaying(false), 1800)
+    setTimeout(() => setPlaying(false), 2200)
+  }
+
+  const handleCopy = async () => {
+    if (!result?.translated_text) return
+    try {
+      await navigator.clipboard.writeText(result.translated_text)
+      setCopied(true)
+      playChime('flip')
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // ignore clipboard errors
+    }
   }
 
   return (
@@ -238,18 +254,25 @@ export default function TranslatePage({
             </div>
 
             {result && (
-              <button
-                type="button"
-                onClick={handleSpeak}
-                className={`btn-bouncy px-4 py-2.5 rounded-2xl font-extrabold text-sm flex items-center gap-2 shadow-md cursor-pointer ${
-                  playing
-                    ? 'bg-rose-500 text-white shadow-rose-200'
-                    : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-200'
-                }`}
-              >
-                {playing ? <Square className="w-4 h-4 fill-white" /> : <Volume2 className="w-5 h-5" />}
-                {playing ? 'Stop' : 'Listen Aloud'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSpeechRate((r) => (r < 0.9 ? 1.0 : 0.78))}
+                  className="px-2.5 py-2 rounded-2xl bg-white/90 border-2 border-emerald-200 text-[11px] font-extrabold text-emerald-700 cursor-pointer hover:bg-white"
+                  title="Switch reading speed"
+                >
+                  {speechRate < 0.9 ? '🐢 Slow' : '🐇 Normal'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="btn-bouncy p-2.5 rounded-2xl bg-white/90 border-2 border-emerald-200 text-emerald-700 cursor-pointer hover:bg-white"
+                  title="Copy translation"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                </button>
+                <AudioWaveButton playing={playing} onClick={handleSpeak} />
+              </div>
             )}
           </div>
 

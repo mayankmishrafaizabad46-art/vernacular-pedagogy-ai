@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Sparkles, Volume2, BookHeart, Lightbulb, Wand2, HeartHandshake } from 'lucide-react'
+import { Sparkles, Volume2, BookHeart, Lightbulb, Wand2, HeartHandshake, Printer } from 'lucide-react'
 import { api } from '../services/api'
 import { speakText } from '../services/audio'
 import FlashcardTile from '../components/FlashcardTile'
@@ -249,13 +249,22 @@ export default function StoryFlashcardsPage({
 
           {/* Interactive 3D Flip Flashcards */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xl font-display font-bold text-slate-800 flex items-center gap-2">
                 🃏 Interactive Visual Flashcards ({pack.flashcards.length})
               </h3>
-              <span className="text-xs font-bold text-slate-500">
-                Tap any card to flip • Tap speaker to hear
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-bold text-slate-500 hidden sm:inline">
+                  Tap any card to flip • Tap speaker to hear
+                </span>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="no-print btn-bouncy px-3.5 py-2 rounded-2xl bg-white border-2 border-purple-200 hover:border-purple-400 text-xs font-extrabold text-purple-700 flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Print Cards
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {pack.flashcards.map((card) => (

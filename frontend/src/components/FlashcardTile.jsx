@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
+import confetti from 'canvas-confetti'
 import { Volume2, RotateCw, Star, CheckCircle2 } from 'lucide-react'
-import { speakText } from '../services/audio'
+import { playChime, speakText } from '../services/audio'
 
 const THEME_STYLES = {
   amber: {
@@ -54,6 +55,15 @@ export default function FlashcardTile({ card, onToggleMastered }) {
   const handleMaster = (e) => {
     e.stopPropagation()
     if (onToggleMastered && card.id > 0) {
+      if (!card.mastered) {
+        playChime('success')
+        confetti({
+          particleCount: 28,
+          spread: 50,
+          origin: { y: 0.65 },
+          colors: ['#FACC15', '#22C55E', '#38BDF8', '#FB7185'],
+        })
+      }
       onToggleMastered(card)
     }
   }
@@ -61,7 +71,10 @@ export default function FlashcardTile({ card, onToggleMastered }) {
   return (
     <div
       className="flashcard-scene h-64 cursor-pointer select-none"
-      onClick={() => setFlipped((f) => !f)}
+      onClick={() => {
+        playChime('flip')
+        setFlipped((f) => !f)
+      }}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
