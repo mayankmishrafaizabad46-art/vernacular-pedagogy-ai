@@ -6,9 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.auth import get_optional_user
 from app.config import GRADE_LEVELS, LANGUAGE_MAP, SAMPLE_TOPICS, SOURCE_LANGUAGES, SUPPORTED_LANGUAGES
 from app.database import get_db
-from app.models import Flashcard, Lesson, QuizAttempt, StoryPack
+from app.models import Flashcard, Lesson, QuizAttempt, StoryPack, User
 from app.schemas import (
     FlashcardOut,
     QuizAttemptOut,
@@ -53,7 +54,11 @@ def get_metadata():
 
 
 @router.post("/translate", response_model=TranslateResponse)
-def translate_endpoint(payload: TranslateRequest, db: Session = Depends(get_db)):
+def translate_endpoint(
+    payload: TranslateRequest,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
     if payload.target_language not in LANGUAGE_MAP:
         raise HTTPException(
             status_code=400,
@@ -71,6 +76,7 @@ def translate_endpoint(payload: TranslateRequest, db: Session = Depends(get_db))
     lesson_id = None
     if payload.save_to_db:
         lesson = Lesson(
+            user_id=current_user.id if current_user else None,
             title=title,
             topic=title,
             grade_level=payload.grade_level,
@@ -105,7 +111,11 @@ def translate_endpoint(payload: TranslateRequest, db: Session = Depends(get_db))
 
 
 @router.post("/simplify", response_model=SimplifyResponse)
-def simplify_endpoint(payload: SimplifyRequest, db: Session = Depends(get_db)):
+def simplify_endpoint(
+    payload: SimplifyRequest,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
     if payload.target_language not in LANGUAGE_MAP:
         raise HTTPException(status_code=400, detail="Unsupported target_language")
 
@@ -120,6 +130,7 @@ def simplify_endpoint(payload: SimplifyRequest, db: Session = Depends(get_db)):
     saved_cards = []
     if payload.save_to_db:
         sp = StoryPack(
+            user_id=current_user.id if current_user else None,
             lesson_id=payload.lesson_id,
             topic=payload.topic.strip(),
             grade_level=payload.grade_level,
@@ -137,6 +148,7 @@ def simplify_endpoint(payload: SimplifyRequest, db: Session = Depends(get_db)):
 
         for fc in result.get("flashcards", []):
             row = Flashcard(
+                user_id=current_user.id if current_user else None,
                 lesson_id=payload.lesson_id,
                 story_pack_id=sp.id,
                 grade_level=payload.grade_level,
@@ -213,7 +225,11 @@ def quiz_generate_endpoint(payload: QuizGenerateRequest):
 
 
 @router.post("/quiz/submit", response_model=QuizAttemptOut)
-def quiz_submit_endpoint(payload: QuizSubmitRequest, db: Session = Depends(get_db)):
+def quiz_submit_endpoint(
+    payload: QuizSubmitRequest,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
     total = len(payload.answers)
     if total == 0:
         raise HTTPException(status_code=400, detail="Quiz answers cannot be empty")
@@ -223,8 +239,9 @@ def quiz_submit_endpoint(payload: QuizSubmitRequest, db: Session = Depends(get_d
     stars = max(1, correct + (1 if correct == total else 0))
 
     attempt = QuizAttempt(
+        user_id=current_user.id if current_user else None,
         lesson_id=payload.lesson_id,
-        student_name=(payload.student_name or "Little Explorer").strip(),
+        student_name=(payload.student_name or (current_user.name if current_user else "Little Explorer")).strip(),
         topic=payload.topic.strip(),
         grade_level=payload.grade_level,
         target_language=payload.target_language,

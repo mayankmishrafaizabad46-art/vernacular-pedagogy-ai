@@ -2,8 +2,8 @@
 
 Supports:
   - Gemini API (google-genai SDK, Gemini Helium structured outputs)
-  - Bhashini ULCA / Dhruva NMT API (when BHASHINI_* keys configured)
-  - Self-hosted IndicTrans2 REST endpoint (when INDICTRANS2_ENDPOINT configured)
+  - Bhashini ULCA / Dhruva NMT API (translate, simplify stories/cards, and quiz localization!)
+  - Self-hosted IndicTrans2 REST endpoint (translate, simplify, and quiz localization!)
   - Rich local smart fallback (zero paid keys required!)
 """
 from __future__ import annotations
@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 def get_provider_status() -> dict:
+    from app.services.tts_service import get_cache_stats
+
     active_text = "local-smart"
     if settings.AI_PROVIDER in ("auto", "gemini") and settings.has_gemini:
         active_text = f"gemini ({settings.GEMINI_TEXT_MODEL})"
@@ -44,11 +46,14 @@ def get_provider_status() -> dict:
         "gemini_tts_model": settings.GEMINI_TTS_MODEL,
         "bhashini_configured": settings.has_bhashini,
         "indictrans2_configured": settings.has_indictrans2,
+        "rate_limit_per_minute": settings.RATE_LIMIT_PER_MINUTE,
+        "tts_cache": get_cache_stats(),
+        "auth_enabled": True,
         "offline_ready": True,
     }
 
 
-def _try_bhashini_translate(text: str, source_lang: str, target_lang: str) -> dict | None:
+def _try_bhashini_translate_raw(text: str, source_lang: str, target_lang: str) -> str | None:
     if not settings.has_bhashini:
         return None
     lang_info = LANGUAGE_MAP.get(target_lang, LANGUAGE_MAP["hi"])
@@ -80,19 +85,10 @@ def _try_bhashini_translate(text: str, source_lang: str, target_lang: str) -> di
             .get("output", [{}])[0]
             .get("target", "")
         )
-        if not translated:
-            return None
-        key_words = local_fallback.extract_key_words(text, target_lang, limit=5)
-        return {
-            "translated_text": translated,
-            "transliteration": " • ".join(w["transliteration"] for w in key_words[:4]),
-            "cultural_note": f"Translated via Bhashini Dhruva API into {lang_info['name']}.",
-            "key_words": key_words,
-            "provider": "bhashini",
-        }
+        return translated or None
 
 
-def _try_indictrans2_translate(text: str, source_lang: str, target_lang: str) -> dict | None:
+def _try_indictrans2_translate_raw(text: str, source_lang: str, target_lang: str) -> str | None:
     if not settings.has_indictrans2:
         return None
     payload = {
@@ -104,17 +100,27 @@ def _try_indictrans2_translate(text: str, source_lang: str, target_lang: str) ->
         resp = client.post(settings.INDICTRANS2_ENDPOINT, json=payload)
         resp.raise_for_status()
         data = resp.json()
-        translated = data.get("translated_text") or data.get("translation")
-        if not translated:
-            return None
-        key_words = local_fallback.extract_key_words(text, target_lang, limit=5)
-        return {
-            "translated_text": translated,
-            "transliteration": data.get("transliteration", ""),
-            "cultural_note": "Translated via IndicTrans2 endpoint.",
-            "key_words": key_words,
-            "provider": "indictrans2",
-        }
+        return data.get("translated_text") or data.get("translation") or None
+
+
+def _translate_via_nmt_hook(text: str, source_lang: str, target_lang: str, preferred: str) -> tuple[str, str] | None:
+    """Try configured Bhashini or IndicTrans2 translation hook, returning (translated_text, provider_name)."""
+    if preferred in ("auto", "bhashini") and settings.has_bhashini:
+        try:
+            out = _try_bhashini_translate_raw(text, source_lang, target_lang)
+            if out:
+                return out, "bhashini"
+        except Exception as exc:
+            logger.warning("Bhashini translation failed, falling back: %s", exc)
+
+    if preferred in ("auto", "indictrans2") and settings.has_indictrans2:
+        try:
+            out = _try_indictrans2_translate_raw(text, source_lang, target_lang)
+            if out:
+                return out, "indictrans2"
+        except Exception as exc:
+            logger.warning("IndicTrans2 translation failed, falling back: %s", exc)
+    return None
 
 
 def translate_lesson(
@@ -128,21 +134,18 @@ def translate_lesson(
         except Exception as exc:
             logger.warning("Gemini translation failed, falling back: %s", exc)
 
-    if preferred in ("auto", "bhashini") and settings.has_bhashini:
-        try:
-            res = _try_bhashini_translate(text, source_language, target_language)
-            if res:
-                return res
-        except Exception as exc:
-            logger.warning("Bhashini translation failed, falling back: %s", exc)
-
-    if preferred in ("auto", "indictrans2") and settings.has_indictrans2:
-        try:
-            res = _try_indictrans2_translate(text, source_language, target_language)
-            if res:
-                return res
-        except Exception as exc:
-            logger.warning("IndicTrans2 translation failed, falling back: %s", exc)
+    nmt = _translate_via_nmt_hook(text, source_language, target_language, preferred)
+    if nmt:
+        translated, provider_name = nmt
+        lang_info = LANGUAGE_MAP.get(target_language, LANGUAGE_MAP["hi"])
+        key_words = local_fallback.extract_key_words(text, target_language, limit=5)
+        return {
+            "translated_text": translated,
+            "transliteration": " • ".join(w["transliteration"] for w in key_words[:4]),
+            "cultural_note": f"Translated via {provider_name.title()} into {lang_info['name']}.",
+            "key_words": key_words,
+            "provider": provider_name,
+        }
 
     return local_fallback.local_translate(text, source_language, target_language, grade_level)
 
@@ -158,7 +161,19 @@ def simplify_concept(
         except Exception as exc:
             logger.warning("Gemini simplifier failed, falling back: %s", exc)
 
-    return local_fallback.local_simplify(topic, grade_level, target_language, flashcard_count)
+    base = local_fallback.local_simplify(topic, grade_level, target_language, flashcard_count)
+
+    # Upgrade story text, moral & examples via Bhashini / IndicTrans2 when configured
+    nmt_story = _translate_via_nmt_hook(base["story_english"] or topic, "en", target_language, preferred)
+    if nmt_story:
+        translated_story, provider_name = nmt_story
+        base["story_text"] = translated_story
+        nmt_moral = _translate_via_nmt_hook(base["moral"], "en", target_language, preferred)
+        if nmt_moral:
+            base["moral"] = nmt_moral[0]
+        base["provider"] = f"{provider_name}+local-cards"
+
+    return base
 
 
 def generate_quiz(
@@ -172,4 +187,19 @@ def generate_quiz(
         except Exception as exc:
             logger.warning("Gemini quiz generation failed, falling back: %s", exc)
 
-    return local_fallback.local_quiz(topic, grade_level, target_language, question_count)
+    base = local_fallback.local_quiz(topic, grade_level, target_language, question_count)
+
+    # Localize quiz question prompts & explanations via Bhashini / IndicTrans2 when configured
+    used_provider = None
+    for q in base["questions"]:
+        src = q.get("question_english") or q["question"]
+        nmt_q = _translate_via_nmt_hook(src, "en", target_language, preferred)
+        if nmt_q:
+            q["question"], used_provider = nmt_q
+            nmt_exp = _translate_via_nmt_hook(q["explanation"], "en", target_language, preferred)
+            if nmt_exp:
+                q["explanation"] = nmt_exp[0]
+    if used_provider:
+        base["provider"] = f"{used_provider}+local-quiz"
+
+    return base

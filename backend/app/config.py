@@ -47,6 +47,14 @@ class Settings:
     BACKEND_HOST: str = os.getenv("BACKEND_HOST", "127.0.0.1")
     BACKEND_PORT: int = int(os.getenv("BACKEND_PORT", "8000"))
 
+    # Security, Auth & Production
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-only-change-in-production-secret-key")
+    JWT_EXPIRE_HOURS: int = int(os.getenv("JWT_EXPIRE_HOURS", "24"))
+    RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
+    TTS_CACHE_ENABLED: bool = os.getenv("TTS_CACHE_ENABLED", "true").strip().lower() in ("1", "true", "yes")
+    TTS_CACHE_MAX_FILES: int = int(os.getenv("TTS_CACHE_MAX_FILES", "200"))
+    TTS_CACHE_DIR: Path = BACKEND_DIR / "audio_cache"
+
     @property
     def cors_origins(self) -> List[str]:
         raw = os.getenv(

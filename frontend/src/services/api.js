@@ -1,8 +1,28 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
+const TOKEN_KEY = 'bhashamitra_token'
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
 
 async function request(path, options = {}) {
+  const token = getAuthToken()
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {}
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: { 'Content-Type': 'application/json', ...authHeader, ...(options.headers || {}) },
     ...options,
   })
   if (!res.ok) {
@@ -67,4 +87,10 @@ export const api = {
 
   listQuizHistory: () => request('/quiz/history'),
   deleteQuizAttempt: (id) => request(`/quiz/history/${id}`, { method: 'DELETE' }),
+
+  register: (payload) =>
+    request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  login: (payload) =>
+    request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  me: () => request('/auth/me'),
 }

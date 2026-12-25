@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: bhashamitra-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////var/data/pedagogy.db
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BHASHINI_USER_ID
+        sync: false
+      - key: BHASHINI_API_KEY
+        sync: false
+      - key: INDICTRANS2_ENDPOINT
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: http://localhost:5173,https://*.vercel.app
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: TTS_CACHE_ENABLED
+        value: "true"
+    disk:
+      name: bhashamitra-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -135,11 +135,30 @@ cd D:\vernacular-pedagogy-ai\backend
 .venv\Scripts\pytest -v
 ```
 
-### 5. Docker Compose (Optional)
+### 5. Database Migrations (Alembic)
+```bash
+cd D:\vernacular-pedagogy-ai\backend
+.venv\Scripts\alembic.exe upgrade head
+```
+
+### 6. Docker Compose (Optional)
 ```bash
 cd D:\vernacular-pedagogy-ai
 docker compose up --build
 ```
+
+### 7. Cloud Deployment (Render + Vercel / Railway)
+Ready-to-use deployment blueprints are included in the repository:
+- **Backend (Render):** Push repo → on [Render](https://render.com) click **New → Blueprint** and select this repo. [`render.yaml`](render.yaml) auto-runs `alembic upgrade head`, starts FastAPI on `$PORT`, mounts a persistent SQLite disk, and generates `JWT_SECRET_KEY`. Set `GEMINI_API_KEY` (and optional `BHASHINI_*` / `INDICTRANS2_ENDPOINT`) in Render's Environment dashboard.
+- **Backend Alternative (Railway):** [`railway.json`](railway.json) and [`backend/Procfile`](backend/Procfile) are preconfigured.
+- **Frontend (Vercel):** Import the repo on [Vercel](https://vercel.com), set **Root Directory** to `frontend`, and set env var `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com/api`. [`frontend/vercel.json`](frontend/vercel.json) handles SPA routing automatically.
+
+### 8. Production Features Included
+- **Optional JWT Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` (PBKDF2-HMAC password hashing + HS256 JWT; classroom works openly in demo mode too!).
+- **Rate Limiting:** Per-IP sliding-window middleware (`RATE_LIMIT_PER_MINUTE`, returns `429` + `Retry-After` + `X-RateLimit-Remaining`).
+- **TTS Disk Audio Cache:** SHA-256 keyed cache inside `backend/audio_cache/` (`TTS_CACHE_ENABLED=true`) for instant replay with zero duplicate API cost.
+- **Full Bhashini / IndicTrans2 Hooks:** Wired into `/api/translate`, `/api/simplify`, and `/api/quiz/generate`.
+- **Alembic Migrations:** Versioned migrations (`0001_initial`, `0002_auth_users`).
 
 ---
 

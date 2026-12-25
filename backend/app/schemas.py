@@ -172,6 +172,38 @@ class TTSResponse(BaseModel):
     audio_base64: Optional[str] = None
     speech_lang: str = "hi-IN"
     note: str = ""
+    cached: bool = False
+
+
+# ---------- Authentication ----------
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=200)
+    password: str = Field(..., min_length=6, max_length=128)
+    role: str = Field("teacher", description="teacher or student")
+    preferred_language: str = Field("hi")
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=200)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    name: str
+    email: str
+    role: str
+    preferred_language: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
 
 
 # ---------- Lesson CRUD ----------

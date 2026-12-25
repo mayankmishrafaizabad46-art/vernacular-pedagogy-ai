@@ -11,10 +11,23 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    email = Column(String(200), unique=True, index=True, nullable=False)
+    password_hash = Column(String(256), nullable=False)
+    role = Column(String(32), nullable=False, default="teacher")  # teacher | student
+    preferred_language = Column(String(16), nullable=False, default="hi")
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
 class Lesson(Base):
     __tablename__ = "lessons"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     title = Column(String(200), nullable=False)
     topic = Column(String(200), nullable=False, default="General Lesson")
     grade_level = Column(String(32), nullable=False, default="Class 1", index=True)
@@ -37,6 +50,7 @@ class StoryPack(Base):
     __tablename__ = "story_packs"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     lesson_id = Column(Integer, ForeignKey("lessons.id", ondelete="SET NULL"), nullable=True)
     topic = Column(String(200), nullable=False)
     grade_level = Column(String(32), nullable=False, default="Class 1", index=True)
@@ -57,6 +71,7 @@ class Flashcard(Base):
     __tablename__ = "flashcards"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     lesson_id = Column(Integer, ForeignKey("lessons.id", ondelete="SET NULL"), nullable=True)
     story_pack_id = Column(Integer, ForeignKey("story_packs.id", ondelete="SET NULL"), nullable=True)
     grade_level = Column(String(32), nullable=False, default="Class 1", index=True)
@@ -79,6 +94,7 @@ class QuizAttempt(Base):
     __tablename__ = "quiz_attempts"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     lesson_id = Column(Integer, ForeignKey("lessons.id", ondelete="SET NULL"), nullable=True)
     student_name = Column(String(120), nullable=False, default="Little Explorer")
     topic = Column(String(200), nullable=False)

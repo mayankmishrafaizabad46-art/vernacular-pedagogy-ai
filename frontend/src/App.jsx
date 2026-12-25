@@ -9,8 +9,10 @@ import {
   Volume2,
   VolumeX,
   Presentation,
+  UserCircle2,
 } from 'lucide-react'
-import { api } from './services/api'
+import { api, getAuthToken } from './services/api'
+import AuthModal from './components/AuthModal'
 import HeroBanner from './components/HeroBanner'
 import GeminiGuideModal from './components/GeminiGuideModal'
 import SelectorBar from './components/SelectorBar'
@@ -71,6 +73,8 @@ export default function App() {
   const [projectorMode, setProjectorMode] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [showGuide, setShowGuide] = useState(false)
+  const [showAuth, setShowAuth] = useState(false)
+  const [user, setUser] = useState(null)
 
   const fetchStats = () => {
     api
@@ -91,6 +95,12 @@ export default function App() {
           `Backend not reachable yet (${err.message}). Make sure FastAPI is running on http://127.0.0.1:8000.`
         )
       })
+    if (getAuthToken()) {
+      api
+        .me()
+        .then((u) => setUser(u))
+        .catch(() => setUser(null))
+    }
   }, [])
 
   const bumpRefresh = () => {
@@ -173,6 +183,16 @@ export default function App() {
               <Star className="w-4 h-4 fill-white" />
               <span>{stats.total_stars ?? 0} Stars</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAuth(true)}
+              className="btn-bouncy px-3 py-1.5 rounded-full bg-white border-2 border-slate-200 hover:border-sky-400 text-slate-700 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              title="Optional Teacher / Student sign-in"
+            >
+              <UserCircle2 className="w-4 h-4 text-sky-500" />
+              <span className="hidden sm:inline">{user ? user.name.split(' ')[0] : 'Sign In'}</span>
+            </button>
           </div>
         </div>
       </header>
@@ -307,6 +327,12 @@ export default function App() {
         open={showGuide}
         onClose={() => setShowGuide(false)}
         providers={meta.providers}
+      />
+      <AuthModal
+        open={showAuth}
+        onClose={() => setShowAuth(false)}
+        user={user}
+        onAuthChange={setUser}
       />
     </div>
   )

@@ -84,6 +84,12 @@ export default function SavedLessonsPage({ languages, grades, refreshTick, onSta
     loadAll()
   }
 
+  const handleDeleteStory = async (id) => {
+    await api.deleteStory(id)
+    setStories((prev) => prev.filter((s) => s.id !== id))
+    loadAll()
+  }
+
   return (
     <div className="space-y-6 animate-pop">
       {/* Warm KPI Summary Row */}
@@ -274,13 +280,23 @@ export default function SavedLessonsPage({ languages, grades, refreshTick, onSta
                     {sp.title}
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => speakText(sp.story_text, sp.target_language, sp.story_english)}
-                  className="btn-bouncy px-3 py-1.5 rounded-xl bg-amber-400 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer"
-                >
-                  <Volume2 className="w-3.5 h-3.5" /> Read
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => speakText(sp.story_text, sp.target_language, sp.story_english)}
+                    className="btn-bouncy px-3 py-1.5 rounded-xl bg-amber-400 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" /> Read
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteStory(sp.id)}
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    title="Delete story"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
               <p className="indic-text text-sm font-bold text-slate-700 whitespace-pre-line bg-purple-50/50 rounded-2xl p-3">
                 {sp.story_text}
