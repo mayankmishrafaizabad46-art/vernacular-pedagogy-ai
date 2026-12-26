@@ -1,4 +1,7 @@
+import { handleDemoRequest } from './demoFallback'
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const TOKEN_KEY = 'bhashamitra_token'
 
 export function getAuthToken() {
@@ -19,6 +22,9 @@ export function setAuthToken(token) {
 }
 
 async function request(path, options = {}) {
+  if (DEMO_MODE) {
+    return handleDemoRequest(path, options)
+  }
   const token = getAuthToken()
   const authHeader = token ? { Authorization: `Bearer ${token}` } : {}
   const res = await fetch(`${API_BASE}${path}`, {

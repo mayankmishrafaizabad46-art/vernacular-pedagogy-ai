@@ -2,6 +2,13 @@
 
 **AI-Powered Vernacular Pedagogy and Real-Time Translation Tool for Mother Tongue-Based Primary Education (Nursery to Class 5)**
 
+[![Live Interactive Demo](https://img.shields.io/badge/🚀%20OPEN%20LIVE%20DEMO-Click%20Here%20to%20Try-FF8C42?style=for-the-badge)](https://mayankmishrafaizabad46-art.github.io/vernacular-pedagogy-ai/)
+[![GitHub Pages](https://img.shields.io/badge/Hosted%20on-GitHub%20Pages-22C55E?style=for-the-badge)](https://mayankmishrafaizabad46-art.github.io/vernacular-pedagogy-ai/)
+[![FastAPI + React](https://img.shields.io/badge/Stack-FastAPI%20%2B%20React%20%2B%20Gemini-38BDF8?style=for-the-badge)](#%EF%B8%8F-architecture)
+
+> **👉 Try it instantly (1 click, no setup):** **https://mayankmishrafaizabad46-art.github.io/vernacular-pedagogy-ai/**  
+> *(The GitHub Pages link runs in **Interactive Browser Demo Mode** with all 7 languages, stories, 3D flip flashcards, confetti quizzes, browser voice audio, and `localStorage` persistence. Clone & run the FastAPI backend locally—or deploy via `render.yaml`—for full SQLite DB, JWT Auth, TTS disk caching, Alembic migrations, and live Gemini API / Bhashini / IndicTrans2!)*
+
 Built for joyful Indian classrooms aligned with **NEP 2020**, enabling teachers to teach in Hindi or English while young learners understand lessons, listen to warm audio, flip visual flashcards, and play confetti-filled quizzes in **7 Indian mother tongues**:
 
 - **Hindi** (`हिन्दी` — Devanagari)
@@ -72,11 +79,14 @@ D:\vernacular-pedagogy-ai\
 
 ## 📸 Screenshots
 
-> _Add your screenshots after running locally:_
-> - `docs/screenshot-translate.png` — Translate & Listen tab (side-by-side + audio)
-> - `docs/screenshot-flashcards.png` — Story Studio & 3D Flip Flashcards
-> - `docs/screenshot-quiz.png` — Playful Micro-Quiz with confetti & stars
-> - `docs/screenshot-saved.png` — Saved Lessons & Classroom Scoreboard
+### 1. Mitra Peacock Hero Banner & Classroom Controls
+![BhashaMitra AI Hero Banner](docs/screenshot-hero.png)
+
+### 2. Story Studio & Interactive 3D Flip Flashcards (Printable!)
+![Story and 3D Flip Flashcards](docs/screenshot-flashcards.png)
+
+### 3. Saved Lessons, Stats & Quiz Scoreboard
+![Saved Lessons and Quiz Scoreboard](docs/screenshot-saved.png)
 
 ---
 
